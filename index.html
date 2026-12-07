@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Waben-Fächer Studio — 3D-Druck Halftone-Editor</title>
   <meta name="description" content="Positioniere und skaliere jedes Bild direkt im 9-Klingen-Fächer und erzeuge druckfertige 3MF-Dateien mit Waben-Graustufen für Bambu Lab A1." />
-  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="styles.css?v=077f4f21" />
 </head>
 <body>
   <a class="skip-link" href="#stage-canvas">Zum Fächer-Ausschnitt springen</a>
@@ -219,7 +219,7 @@
             </button>
             <button type="button" class="style-btn" data-style="optimize" aria-pressed="false">
               <span class="style-name">3D-Optimiert</span>
-              <span class="style-sub">Lokal · 0 €</span>
+              <span class="style-sub">Für eigene Fotos</span>
             </button>
             <button type="button" class="style-btn" data-style="cover_art_ai" aria-pressed="false">
               <span class="style-name">KI-Cover-Art</span>
@@ -241,31 +241,27 @@
             </div>
           </div>
 
-          <div class="style-tune" id="style-tune" hidden>
-            <div class="slider-row">
-              <div class="slider-head">
-                <label for="ctrl-opt-smooth">Haut- &amp; Detail-Glättung</label>
-                <span class="mono-readout" id="val-opt-smooth">60 %</span>
-              </div>
-              <input type="range" id="ctrl-opt-smooth" min="0" max="100" value="60" step="5" />
-            </div>
-            <div class="slider-row">
-              <div class="slider-head">
-                <label for="ctrl-opt-contrast">Kontrast-Kurve (S-Kurve)</label>
-                <span class="mono-readout" id="val-opt-contrast">50 %</span>
-              </div>
-              <input type="range" id="ctrl-opt-contrast" min="0" max="100" value="50" step="5" />
-            </div>
-            <div class="slider-row">
-              <div class="slider-head">
-                <label for="ctrl-opt-clarity">Kanten-Klarheit (Augen &amp; Umrisse)</label>
-                <span class="mono-readout" id="val-opt-clarity">40 %</span>
-              </div>
-              <input type="range" id="ctrl-opt-clarity" min="0" max="100" value="40" step="5" />
-            </div>
-          </div>
           <p class="style-status" id="style-status" role="status" aria-live="polite"></p>
         </div>
+
+        <fieldset class="preset-fieldset">
+          <legend class="block-label">Wabengröße</legend>
+          <p class="step-desc">Abstand der Waben. Die Löcher bleiben je nach Helligkeit unterschiedlich groß.</p>
+          <div class="preset-grid" id="preset-grid">
+            <button type="button" class="preset-btn is-active" data-preset="portrait" aria-pressed="true">
+              <span class="preset-name">Fein · Porträt</span>
+              <span class="preset-meta">1,75 mm Raster · scharfe Gesichter</span>
+            </button>
+            <button type="button" class="preset-btn" data-preset="balanced" aria-pressed="false">
+              <span class="preset-name">Ausgewogen</span>
+              <span class="preset-meta">1,90 mm Raster · hoher Kontrast</span>
+            </button>
+            <button type="button" class="preset-btn" data-preset="robust" aria-pressed="false">
+              <span class="preset-name">Extra Robust</span>
+              <span class="preset-meta">2,20 mm Raster · breite Stege</span>
+            </button>
+          </div>
+        </fieldset>
       </section>
 
       <!-- SCHRITT 02: 3D-DRUCK-STIL & GRAUSTUFEN -->
@@ -273,8 +269,8 @@
         <header class="step-head">
           <span class="step-num" aria-hidden="true">02</span>
           <div>
-            <h2 id="step-02-title" class="step-title">WABEN &amp; GRAUSTUFEN</h2>
-            <p class="step-desc">Flächentreue Lochgrößen für saubere Schattierungen</p>
+            <h2 id="step-02-title" class="step-title">FÄCHER &amp; FARBE</h2>
+            <p class="step-desc">Größe, Filament und Helligkeit</p>
           </div>
         </header>
 
@@ -292,24 +288,6 @@
                 <span class="filament-name">12 Klingen (180°)</span>
                 <span class="filament-sub">Voller Halbkreis · 3 Bauplatten</span>
               </span>
-            </button>
-          </div>
-        </div>
-
-        <div class="filament-block">
-          <p class="block-label" id="thickness-label">Klingenstärke (0,16 mm Raster)</p>
-          <div class="preset-grid" role="group" aria-labelledby="thickness-label">
-            <button type="button" class="preset-btn thickness-btn" data-thickness="1.28" aria-pressed="false">
-              <span class="preset-name">1,28 mm · Schlank &amp; leicht</span>
-              <span class="preset-meta" id="meta-thick-128">8 Schichten · ~61 g PLA · verstärkte Nut</span>
-            </button>
-            <button type="button" class="preset-btn thickness-btn is-active" data-thickness="1.44" aria-pressed="true">
-              <span class="preset-name">1,44 mm · Standard (getestet)</span>
-              <span class="preset-meta" id="meta-thick-144">9 Schichten · ~69 g PLA · hohe Biegefestigkeit</span>
-            </button>
-            <button type="button" class="preset-btn thickness-btn" data-thickness="1.60" aria-pressed="false">
-              <span class="preset-name">1,60 mm · Extra steif</span>
-              <span class="preset-meta" id="meta-thick-160">10 Schichten · ~76 g PLA · maximale Steifigkeit</span>
             </button>
           </div>
         </div>
@@ -333,24 +311,6 @@
             </button>
           </div>
         </div>
-
-        <fieldset class="preset-fieldset">
-          <legend class="sr-only">3D-Druck-Qualität wählen</legend>
-          <div class="preset-grid" id="preset-grid">
-            <button type="button" class="preset-btn is-active" data-preset="portrait" aria-pressed="true">
-              <span class="preset-name">Fein · Porträt</span>
-              <span class="preset-meta">1,75 mm Waben · scharfe Gesichter</span>
-            </button>
-            <button type="button" class="preset-btn" data-preset="balanced" aria-pressed="false">
-              <span class="preset-name">Ausgewogen</span>
-              <span class="preset-meta">1,90 mm Waben · hoher Kontrast</span>
-            </button>
-            <button type="button" class="preset-btn" data-preset="robust" aria-pressed="false">
-              <span class="preset-name">Extra Robust</span>
-              <span class="preset-meta">2,20 mm Waben · breite Stege</span>
-            </button>
-          </div>
-        </fieldset>
 
         <div class="slider-stack">
           <div class="slider-row">
@@ -422,6 +382,24 @@
           </div>
         </header>
 
+        <div class="filament-block">
+          <p class="block-label" id="thickness-label">Klingenstärke (0,16 mm Raster)</p>
+          <div class="preset-grid" role="group" aria-labelledby="thickness-label">
+            <button type="button" class="preset-btn thickness-btn" data-thickness="1.28" aria-pressed="false">
+              <span class="preset-name">1,28 mm · Schlank &amp; leicht</span>
+              <span class="preset-meta" id="meta-thick-128">8 Schichten · ~61 g PLA · verstärkte Nut</span>
+            </button>
+            <button type="button" class="preset-btn thickness-btn is-active" data-thickness="1.44" aria-pressed="true">
+              <span class="preset-name">1,44 mm · Standard (getestet)</span>
+              <span class="preset-meta" id="meta-thick-144">9 Schichten · ~69 g PLA · hohe Biegefestigkeit</span>
+            </button>
+            <button type="button" class="preset-btn thickness-btn" data-thickness="1.60" aria-pressed="false">
+              <span class="preset-name">1,60 mm · Extra steif</span>
+              <span class="preset-meta" id="meta-thick-160">10 Schichten · ~76 g PLA · maximale Steifigkeit</span>
+            </button>
+          </div>
+        </div>
+
         <dl class="dfam-metrics" aria-label="3D-Druck-Kennwerte">
           <div class="metric-box">
             <dt>Waben gesamt</dt>
@@ -466,8 +444,8 @@
     </aside>
   </main>
 
-  <script src="pyodide-shim.js" defer></script>
-  <script src="app.js" defer></script>
+  <script src="pyodide-shim.js?v=077f4f21" defer></script>
+  <script src="app.js?v=077f4f21" defer></script>
 <footer style="padding:12px 16px;text-align:center;font:13px/1.5 system-ui"><a style="color:inherit" href="impressum.html">Impressum</a> · <a style="color:inherit" href="datenschutz.html">Datenschutz</a> · <a style="color:inherit" href="https://github.com/lowkii-studio/lithophane-fan-builder">Quellcode (GPL-3.0)</a> · Deine Bilder bleiben im Browser.</footer>
 </body>
 </html>

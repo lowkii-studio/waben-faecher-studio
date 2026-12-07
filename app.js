@@ -42,7 +42,6 @@
     image: null,
     imageName: "faecher",
     styleMode: "none", // "none" | "optimize" | "cover_art_ai"
-    styleParams: { smooth: 0.6, contrast: 0.5, clarity: 0.4 },
     styleCache: new Map(),
     styleReqSeq: 0,
     coverArtPrompt: "",
@@ -500,7 +499,6 @@
       btn.setAttribute("aria-pressed", String(active));
     });
     $("ai-style-panel").hidden = state.styleMode !== "cover_art_ai";
-    $("style-tune").hidden = state.styleMode !== "optimize";
   }
 
   function rawImageToDataUrl(img) {
@@ -596,11 +594,10 @@
       return;
     }
 
-    const { smooth, contrast, clarity } = state.styleParams;
-    const cacheKey = `${state.rawImageKey}|optimize|${smooth}|${contrast}|${clarity}`;
+    const cacheKey = `${state.rawImageKey}|optimize`;
     if (state.styleCache.has(cacheKey)) {
       state.image = state.styleCache.get(cacheKey);
-      statusEl.textContent = "3D-Druck-Optimierung aktiv (glatte Haut + voller Waben-Kontrast).";
+      statusEl.textContent = "Für den Druck aufbereitet. Mit „Original“ schaltest du das ab.";
       render();
       return;
     }
@@ -615,9 +612,6 @@
         body: JSON.stringify({
           imageDataUrl: rawImageToDataUrl(state.rawImage),
           style: "optimize",
-          smooth,
-          contrast,
-          clarity,
         }),
       });
       const data = await resp.json();
@@ -629,7 +623,7 @@
         if (reqId !== state.styleReqSeq) return;
         state.styleCache.set(cacheKey, styledImg);
         state.image = styledImg;
-        statusEl.textContent = "3D-Druck-Optimierung aktiv (glatte Haut + voller Waben-Kontrast).";
+        statusEl.textContent = "Für den Druck aufbereitet. Mit „Original“ schaltest du das ab.";
         render();
       };
       styledImg.src = data.imageDataUrl;
@@ -677,8 +671,8 @@
       state.activeSampleId = null;
       document.querySelectorAll(".sample-card").forEach((el) => el.classList.remove("is-active"));
       const cleanName = file.name.replace(/\.[^.]+$/, "");
-      // Bei eigenen Fotos zunächst Original anzeigen; KI-Cover-Art ist direkt 1 Klick darunter verfügbar
-      loadImageFromUrl(reader.result, cleanName, { tx: 0, ty: 0, scale: 1.0, rot: 0 }, "cover", null, "none");
+      // Eigene Fotos direkt für den Druck aufbereiten (flaue/dunkle Bilder wären sonst kaum erkennbar); „Original“ schaltet es ab
+      loadImageFromUrl(reader.result, cleanName, { tx: 0, ty: 0, scale: 1.0, rot: 0 }, "cover", null, "optimize");
     };
     reader.readAsDataURL(file);
   }
@@ -958,14 +952,7 @@
       if (e.dataTransfer?.files?.[0]) handleUserFile(e.dataTransfer.files[0]);
     });
 
-    // Bildstil-Buttons & Regler
-    let styleDebounce = null;
-    const scheduleStyleRefresh = () => {
-      if (state.styleMode === "none") return;
-      clearTimeout(styleDebounce);
-      styleDebounce = setTimeout(() => applyImageStyle(state.styleMode), 180);
-    };
-
+    // Bildstil-Buttons
     document.querySelectorAll(".style-btn").forEach((btn) => {
       btn.addEventListener("click", () => {
         applyImageStyle(btn.dataset.style);
@@ -981,22 +968,6 @@
       } catch (_) {
         $("style-status").textContent = "Kopieren nicht erlaubt — bitte Prompt manuell kopieren.";
       }
-    });
-
-    $("ctrl-opt-smooth").addEventListener("input", (e) => {
-      state.styleParams.smooth = Number(e.target.value) / 100.0;
-      $("val-opt-smooth").textContent = `${e.target.value} %`;
-      scheduleStyleRefresh();
-    });
-    $("ctrl-opt-contrast").addEventListener("input", (e) => {
-      state.styleParams.contrast = Number(e.target.value) / 100.0;
-      $("val-opt-contrast").textContent = `${e.target.value} %`;
-      scheduleStyleRefresh();
-    });
-    $("ctrl-opt-clarity").addEventListener("input", (e) => {
-      state.styleParams.clarity = Number(e.target.value) / 100.0;
-      $("val-opt-clarity").textContent = `${e.target.value} %`;
-      scheduleStyleRefresh();
     });
 
     function updateWeightReadout() {

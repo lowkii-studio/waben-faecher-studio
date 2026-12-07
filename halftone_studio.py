@@ -14,6 +14,7 @@ import json
 import math
 import os
 import re
+import unicodedata
 import sys
 import threading
 import time
@@ -260,7 +261,8 @@ def build_blade_2d(blade_idx: int, lum_field: np.ndarray, cfg: dict):
 
 
 def sanitize_slug(name: str) -> str:
-    slug = re.sub(r"[^a-zA-Z0-9_-]+", "-", name.strip().lower()).strip("-")
+    name = unicodedata.normalize("NFC", name.strip().lower()).translate(str.maketrans({"ä": "ae", "ö": "oe", "ü": "ue", "ß": "ss"}))
+    slug = re.sub(r"[^a-z0-9_-]+", "-", name).strip("-")
     return slug[:40] or "faecher"
 
 

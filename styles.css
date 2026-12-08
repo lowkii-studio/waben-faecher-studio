@@ -229,81 +229,19 @@ body {
   }
 }
 
-@media (max-width: 1039px) {
-  html, body {
-    height: 100dvh;
-    min-height: 0;
-    overflow: hidden;
-  }
+/* App-Layout mit fester Bühne nur auf Handys im Hochformat; bei Browser-Zoom oder Querformat scrollt die ganze Seite (WCAG 1.4.10) */
+/* Handy: wie Tablet hochkant – ganze Seite scrollt, Miniatur zeigt die Vorschau.
+   (Früher feste Bühne mit eigenem Scrollbereich: zu wenig Platz für die Eingaben.) */
+@media (max-width: 719px) {
+  .topbar { padding: 8px 14px; }
+  .brand-title { font-size: 1.25rem; }
+  .brand-sub { display: none; }
+  .stage-toolbar { padding: 6px 10px; gap: 6px; }
+}
 
-  body {
-    display: flex;
-    flex-direction: column;
-  }
-
+@media (max-height: 599px) {
   .topbar {
     position: static;
-    flex-shrink: 0;
-    padding: 8px 14px;
-  }
-
-  .brand-title {
-    font-size: 1.25rem;
-  }
-
-  .brand-sub {
-    display: none;
-  }
-
-  .workspace {
-    flex: 1;
-    min-height: 0;
-    width: 100%;
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-    padding: 10px 14px 0;
-    overflow: hidden;
-  }
-
-  .stage-column {
-    flex-shrink: 0;
-    gap: 8px;
-    padding-bottom: 10px;
-    border-bottom: 1px solid var(--border-strong);
-  }
-
-  .stage-frame {
-    display: flex;
-    justify-content: center;
-    align-items: center;
-  }
-
-  .stage-canvas {
-    width: auto;
-    max-width: 100%;
-    height: auto;
-    max-height: clamp(185px, 34dvh, 360px);
-    margin: 0 auto;
-  }
-
-  .stage-toolbar {
-    padding: 6px 10px;
-    gap: 6px;
-  }
-
-  .input-hint {
-    display: none;
-  }
-
-  .control-column {
-    flex: 1;
-    min-height: 0;
-    overflow-y: auto;
-    -webkit-overflow-scrolling: touch;
-    overscroll-behavior: contain;
-    scroll-padding-top: 12px;
-    padding: 4px 2px 28px;
   }
 }
 
@@ -335,6 +273,19 @@ body {
   align-items: center;
   justify-content: space-between;
   gap: 10px;
+}
+
+.step-title,
+.brand-title {
+  text-transform: uppercase;
+}
+
+.view-hint {
+  flex-basis: 100%;
+  order: 3;
+  margin: 0;
+  color: var(--text-secondary, inherit);
+  font-size: 0.95rem;
 }
 
 .segmented {
@@ -401,12 +352,37 @@ body {
 
 .stage-canvas {
   display: block;
-  width: 100%;
+  /* nie höher als 65 % des Fensters: bei Zoom bleibt Platz daneben zum Scrollen */
+  width: min(100%, calc(65vh * 1120 / 680));
+  margin: 0 auto;
   height: auto;
   aspect-ratio: 1120 / 680;
   cursor: grab;
   touch-action: none;
 }
+.mini-stage {
+  position: fixed;
+  top: 8px;
+  right: 8px;
+  z-index: 30;
+  padding: 3px;
+  border: 2px solid var(--accent);
+  border-radius: var(--radius-sm);
+  background: var(--bg-raised);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+  cursor: pointer;
+}
+.mini-stage[hidden] {
+  display: none;
+}
+.mini-stage canvas {
+  display: block;
+  width: min(40vw, 220px);
+  height: auto;
+  aspect-ratio: 1120 / 680;
+  border-radius: 3px;
+}
+
 .stage-canvas:active {
   cursor: grabbing;
 }
@@ -1075,3 +1051,23 @@ body {
     animation-duration: 0.01ms !important;
   }
 }
+
+.slicer-tip summary {
+  padding: 10px 0;
+  cursor: pointer;
+}
+
+.err-detail {
+  color: var(--text-muted);
+  font-size: 0.85em;
+}
+
+/* Gradzahl/Zoomwert mittig zwischen den Knöpfen */
+.tool-group .mono-readout { text-align: center; }
+
+/* Schmale Handys: Ansichtswahl bricht um statt über den Rand zu ragen (WCAG 1.4.10) */
+.segmented { flex-wrap: wrap; max-width: 100%; }
+@media (max-width: 380px) { .seg-btn { padding: 0 10px; } }
+
+/* Kein Doppeltipp-Zoom beim schnellen Tippen auf +/−; Seiten-Zoom mit zwei Fingern bleibt erlaubt (WCAG 1.4.4) */
+html { touch-action: manipulation; }

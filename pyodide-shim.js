@@ -20,9 +20,17 @@
       document.head.appendChild(s);
     });
     const py = await window.loadPyodide({ indexURL: BASE });
-    await py.loadPackage(["numpy", "scipy", "shapely", "opencv-python"]);
+    for (let i = 1; ; i++) { // fehlende Pakete werden beim nächsten Versuch nachgeladen
+      try { await py.loadPackage(["numpy", "scipy", "shapely", "opencv-python"]); break; }
+      catch (e) { if (i >= 3) throw e; await new Promise((ok) => setTimeout(ok, 500)); }
+    }
     py.FS.mkdirTree("/app/beispiele");
-    const copy = async (url, dest) => py.FS.writeFile(dest, new Uint8Array(await (await nativeFetch(url)).arrayBuffer()));
+    // Einzelne Anfragen scheitern manchmal ("Failed to fetch"): bis zu 3 Versuche, sonst startet das Studio gar nicht
+    const get = async (url, tries = 3) => {
+      try { const r = await nativeFetch(url); if (!r.ok) throw new Error(`${url}: ${r.status}`); return r; }
+      catch (e) { if (tries <= 1) throw e; await new Promise((ok) => setTimeout(ok, 500)); return get(url, tries - 1); }
+    };
+    const copy = async (url, dest) => py.FS.writeFile(dest, new Uint8Array(await (await get(url)).arrayBuffer()));
     await Promise.all([
       ...PY.map((f) => copy(f, "/app/" + f)),
       ...SAMPLES.map((f) => copy("beispiele/" + f, "/app/beispiele/" + f)),
@@ -31,7 +39,7 @@
     banner.remove();
     return py.pyimport("web_api");
   })();
-  ready.catch((e) => { banner.textContent = "Studio konnte nicht geladen werden: " + e.message; });
+  ready.catch((e) => { banner.textContent = `Das Studio konnte nicht geladen werden. Prüfe die Internetverbindung und lade die Seite neu. (Technisch: ${e.message})`; });
 
   // ponytail: Python laeuft im Hauptthread, der Export blockiert die Seite kurz; bei Bedarf in einen Web Worker.
   const call = (api, method, path, body) => {

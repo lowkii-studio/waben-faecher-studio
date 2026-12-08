@@ -61,6 +61,9 @@
   const $ = (id) => document.getElementById(id);
   const canvas = $("stage-canvas");
   const ctx = canvas.getContext("2d");
+  const mini = $("mini-stage");
+  const miniCanvas = $("mini-canvas");
+  const miniCtx = miniCanvas.getContext("2d");
 
   // Offscreen-Arbeits-Canvas für schnelle Live-Luminanz-Abtastung (1/4 Export-Auflösung = 550x315)
   const WORK_DIV = 4;
@@ -203,7 +206,7 @@
     const dlList = $("download-list");
     if (!dlList.hidden) {
       dlList.hidden = true;
-      $("export-status").textContent = "Einstellungen geändert — klicke neu auf „3MF-Bauplatten erzeugen“ für aktualisierte Dateien.";
+      $("export-status").textContent = "Einstellungen geändert — klicke neu auf „Druckdateien erstellen“ für aktualisierte Dateien.";
     }
   }
 
@@ -234,8 +237,63 @@
     }
 
     ctx.restore();
+    if (!mini.hidden) miniCtx.drawImage(canvas, 0, 0, miniCanvas.width, miniCanvas.height);
     updateMetricsUI();
   }
+
+  // === EINZELAUSWAHL ALS RADIOGRUPPE (WAI-ARIA APG) ===
+  // Gewählte Option ist per Tab erreichbar, die anderen per Pfeiltasten; Pfeil wählt direkt aus.
+  function setChecked(btn, on) {
+    btn.setAttribute("aria-checked", String(on));
+    btn.tabIndex = on ? 0 : -1;
+  }
+  document.addEventListener("keydown", (e) => {
+    const radio = e.target.closest && e.target.closest('[role="radio"]');
+    const group = radio && radio.closest('[role="radiogroup"]');
+    if (!group) return;
+    const opts = [...group.querySelectorAll('[role="radio"]')].filter((b) => !b.hidden && !b.disabled);
+    const i = opts.indexOf(radio);
+    const next = { ArrowRight: i + 1, ArrowDown: i + 1, ArrowLeft: i - 1, ArrowUp: i - 1, Home: 0, End: opts.length - 1 }[e.key];
+    if (next === undefined) return;
+    e.preventDefault();
+    const target = opts[(next + opts.length) % opts.length];
+    target.focus();
+    target.click();
+  });
+
+  // Regler sagen den angezeigten Wert mit Einheit an („1,75 mm“ statt „1.75“)
+  function syncValueText() {
+    document.querySelectorAll('input[type="range"]').forEach((r) => {
+      const out = r.closest(".slider-row")?.querySelector(".mono-readout") || (r.id === "slider-zoom" && $("readout-zoom"));
+      if (out) r.setAttribute("aria-valuetext", out.textContent.trim());
+    });
+  }
+  document.addEventListener("input", () => requestAnimationFrame(syncValueText));
+  document.addEventListener("click", () => requestAnimationFrame(syncValueText));
+  requestAnimationFrame(syncValueText);
+
+  // === MITLAUFENDE MINIATUR (einspaltiges Layout) ===
+  const oneColumn = matchMedia("(max-width: 1039px)");
+  let stageInView = true;
+  function updateMini() {
+    const show = oneColumn.matches && !stageInView;
+    if (mini.hidden !== show) return;
+    mini.hidden = !show;
+    // Unter die mitlaufende Kopfzeile, sonst verdeckt die Miniatur den Farbschema-Knopf
+    const bar = document.querySelector(".topbar");
+    const barH = getComputedStyle(bar).position === "static" ? 0 : bar.offsetHeight;
+    mini.style.top = `${barH + 8}px`;
+    // Fokus darf nicht unter der Miniatur verschwinden (WCAG 2.4.11)
+    document.documentElement.style.scrollPaddingTop = show ? `${barH + mini.offsetHeight + 16}px` : "";
+    if (show) miniCtx.drawImage(canvas, 0, 0, miniCanvas.width, miniCanvas.height);
+  }
+  new IntersectionObserver(([e]) => { stageInView = e.isIntersecting; updateMini(); }, { threshold: 0.2 }).observe($("stage-frame"));
+  oneColumn.addEventListener("change", updateMini);
+  mini.addEventListener("click", () => {
+    const smooth = !matchMedia("(prefers-reduced-motion: reduce)").matches;
+    $("stage-frame").scrollIntoView({ behavior: smooth ? "smooth" : "auto", block: "start" });
+    canvas.focus({ preventScroll: true });
+  });
 
   function renderOriginalView() {
     // Abgedunkeltes Vollbild außerhalb des Fächers (damit man beim Schieben sieht, was kommt)
@@ -258,7 +316,7 @@
 
     // Klingen-Trennstege & Rahmen
     if (state.showGuides) {
-      drawBladeGuides("rgba(242, 183, 5, 0.78)", "rgba(20, 19, 17, 0.6)");
+      drawBladeGuides();
     }
     drawPivotHole();
   }
@@ -393,24 +451,23 @@
     ctx.restore();
 
     if (state.showGuides) {
-      drawBladeGuides("rgba(242, 183, 5, 0.35)", null);
+      drawBladeGuides();
     }
     drawPivotHole();
     state.lastHoleCount = totalHoles;
   }
 
-  function drawBladeGuides(strokeColor, fillOutline) {
+  // Zweifarbiger, deckender Rand: dunkle Kontur + Bernstein-Kern.
+  // Einer der beiden Töne erreicht auf jedem Untergrund mind. 3:1 (WCAG 1.4.11).
+  function drawBladeGuides() {
     ctx.save();
-    ctx.lineWidth = 1.25;
-    ctx.strokeStyle = strokeColor;
+    ctx.lineJoin = "round";
     bladePathsStage.forEach((p) => {
-      if (fillOutline) {
-        ctx.save();
-        ctx.lineWidth = 3;
-        ctx.strokeStyle = fillOutline;
-        ctx.stroke(p);
-        ctx.restore();
-      }
+      ctx.lineWidth = 3.5;
+      ctx.strokeStyle = "#141311";
+      ctx.stroke(p);
+      ctx.lineWidth = 1.5;
+      ctx.strokeStyle = "#f2b705";
       ctx.stroke(p);
     });
     ctx.restore();
@@ -442,9 +499,9 @@
     $("metric-bridge").textContent = `${bridge.toFixed(2).replace(".", ",")} mm`;
     const statusEl = $("metric-status");
     if (bridge >= 0.84) {
-      statusEl.innerHTML = `<svg width="14" height="14" aria-hidden="true"><use href="#ph-check"/></svg><span>2 Wandlinien</span>`;
+      statusEl.innerHTML = `<svg width="14" height="14" aria-hidden="true"><use href="#ph-check"/></svg><span>ja</span>`;
     } else {
-      statusEl.innerHTML = `<svg width="14" height="14" aria-hidden="true"><use href="#ph-check"/></svg><span>Arachne OK</span>`;
+      statusEl.innerHTML = `<svg width="14" height="14" aria-hidden="true"><use href="#ph-check"/></svg><span>ja</span>`;
     }
   }
 
@@ -471,7 +528,7 @@
     document.querySelectorAll(".preset-btn:not(.thickness-btn)").forEach((btn) => {
       const active = btn.dataset.preset === key;
       btn.classList.toggle("is-active", active);
-      btn.setAttribute("aria-pressed", String(active));
+      setChecked(btn, active);
     });
     syncExpertSliders();
     render();
@@ -482,21 +539,34 @@
     if (state.inputMode === mode) return;
     state.inputMode = mode;
     const hint = $("adaptive-hint");
+    // Touch: keine Tastenkürzel ansagen (VoiceOver am iPhone liest sie sonst vor), Bühnen-Label für Finger
+    const touch = mode === "touch";
+    canvas.dataset.kbLabel ??= canvas.getAttribute("aria-label");
+    canvas.setAttribute("aria-label", touch
+      ? "Fächer-Vorschau mit deinem Bild. Mit einem Finger verschieben, mit zwei Fingern zoomen. Mit VoiceOver die Knöpfe unter der Vorschau nutzen."
+      : canvas.dataset.kbLabel);
+    document.querySelectorAll("[aria-keyshortcuts], [data-keys]").forEach((el) => {
+      if (touch && el.hasAttribute("aria-keyshortcuts")) { el.dataset.keys = el.getAttribute("aria-keyshortcuts"); el.removeAttribute("aria-keyshortcuts"); }
+      else if (!touch && el.dataset.keys) el.setAttribute("aria-keyshortcuts", el.dataset.keys);
+    });
     if (mode === "touch") {
       hint.textContent = "Touch: Mit 1 Finger verschieben · Mit 2 Fingern zoomen · Tippen auf „Einpassen“ zum Zurücksetzen";
     } else if (mode === "keyboard") {
       hint.textContent = "Tastatur (Fokus auf Fächer): Pfeile zum Verschieben (Shift = fein) · + / − Zoom · [ / ] Drehen · 0 Einpassen";
     } else {
-      hint.textContent = "Maus: Ziehen zum Verschieben · Mausrad zum Zoomen · Doppelklick zum Einpassen";
+      hint.textContent = "Maus: Ziehen zum Verschieben · Strg/Cmd + Mausrad zum Zoomen · Doppelklick zum Einpassen";
     }
   }
+
+  // ponytail: grobe Erkennung beim Start; Tablet mit Tastatur schaltet per Tab/Pfeil um
+  if (matchMedia("(pointer: coarse)").matches) setInputMode("touch");
 
   // === BILDSTIL-UMWANDLUNG (Original / KI-Cover-Art / Linolschnitt) ===
   function updateStyleButtonsUI() {
     document.querySelectorAll(".style-btn").forEach((btn) => {
       const active = btn.dataset.style === state.styleMode;
       btn.classList.toggle("is-active", active);
-      btn.setAttribute("aria-pressed", String(active));
+      setChecked(btn, active);
     });
     $("ai-style-panel").hidden = state.styleMode !== "cover_art_ai";
   }
@@ -525,14 +595,14 @@
     const cacheKey = `${state.rawImageKey}|cover_art_ai`;
     if (state.styleCache.has(cacheKey)) {
       state.image = state.styleCache.get(cacheKey);
-      statusEl.textContent = "KI-Cover-Art-Stil aktiv.";
+      statusEl.textContent = "Poster-Stil aktiv.";
       render();
       return;
     }
 
     const reqId = ++state.styleReqSeq;
     btn.disabled = true;
-    statusEl.textContent = "Zeichne Cover-Art-Illustration neu (ca. 8–20 Sekunden)…";
+    statusEl.textContent = "Bild wird im Poster-Stil neu gezeichnet (etwa 8 bis 20 Sekunden) …";
 
     try {
       const resp = await fetch("/api/stylize", {
@@ -545,7 +615,7 @@
       });
       const data = await resp.json();
       if (!resp.ok || !data.ok) {
-        throw new Error(data.error || "Cover-Art-Erstellung fehlgeschlagen");
+        throw new Error(data.error || "Poster-Stil konnte nicht erstellt werden");
       }
       if (reqId !== state.styleReqSeq) return;
 
@@ -554,7 +624,7 @@
         if (reqId !== state.styleReqSeq) return;
         state.styleCache.set(cacheKey, styledImg);
         state.image = styledImg;
-        statusEl.textContent = "KI-Cover-Art erfolgreich angewendet!";
+        statusEl.textContent = "Fertig: Bild im Poster-Stil übernommen.";
         render();
       };
       styledImg.src = data.imageDataUrl;
@@ -584,11 +654,11 @@
       const cacheKey = `${state.rawImageKey}|cover_art_ai`;
       if (state.styleCache.has(cacheKey)) {
         state.image = state.styleCache.get(cacheKey);
-        statusEl.textContent = "KI-Cover-Art aktiv.";
+        statusEl.textContent = "Poster-Stil aktiv.";
         render();
       } else {
         statusEl.textContent = state.hasServerAiKey
-          ? "Klicke auf „Jetzt als Cover-Art neu zeichnen“."
+          ? "Klicke auf „Jetzt im Poster-Stil neu zeichnen“."
           : "";
       }
       return;
@@ -736,6 +806,12 @@
   canvas.addEventListener(
     "wheel",
     (e) => {
+      // Ohne Taste scrollt das Mausrad die Seite (sonst Scroll-Falle bei Zoom/kleinen Fenstern); Trackpad-Pinch meldet ctrlKey
+      if (!e.ctrlKey && !e.metaKey) {
+        const tip = "Zum Zoomen: Strg oder Cmd gedrückt halten und Mausrad drehen";
+        if ($("stage-status").textContent !== tip) $("stage-status").textContent = tip;
+        return;
+      }
       e.preventDefault();
       setInputMode("pointer");
       const factor = e.deltaY < 0 ? 1.06 : 0.94;
@@ -790,8 +866,8 @@
     const dlList = $("download-list");
 
     btn.disabled = true;
-    label.textContent = "Erzeuge 3MF-Bauplatten…";
-    status.textContent = "Berechne wasserdichte 9-Klingen-Geometrie für Bambu Lab A1 (ca. 5–10 Sekunden)…";
+    label.textContent = "Wird erstellt …";
+    status.textContent = "Druckdateien werden erstellt (etwa 5 bis 10 Sekunden) …";
     dlList.hidden = true;
 
     try {
@@ -842,15 +918,19 @@
       $("dl-preview").href = data.preview.url;
       dlList.hidden = false;
 
-      status.textContent = `Fertig! ${data.total_holes.toLocaleString("de-DE")} Waben, ${data.estimated_weight_g || "~"} g PLA, ${data.total_tris.toLocaleString("de-DE")} Dreiecke (wasserdicht).`;
+      status.textContent = `Fertig. ${data.total_holes.toLocaleString("de-DE")} Waben, ${data.estimated_weight_g ? `etwa ${data.estimated_weight_g} g` : "einige Gramm"} Filament. Lade die Dateien unten herunter.`;
       if (data.estimated_weight_g) {
         $("metric-weight").textContent = `${data.estimated_weight_g} g`;
       }
     } catch (err) {
-      status.textContent = `Export fehlgeschlagen: ${err.message}`;
+      status.textContent = "Die Dateien konnten nicht erstellt werden. Versuche es noch einmal oder wähle die Wabengröße „Robust“.";
+      const detail = document.createElement("small");
+      detail.className = "err-detail";
+      detail.textContent = `Technisch: ${err.message}`;
+      status.append(document.createElement("br"), detail);
     } finally {
       btn.disabled = false;
-      label.textContent = "3MF-Bauplatten erzeugen";
+      label.textContent = "Druckdateien erstellen";
     }
   }
 
@@ -885,8 +965,9 @@
         document.querySelectorAll(".seg-btn").forEach((b) => {
           const active = b === btn;
           b.classList.toggle("is-active", active);
-          b.setAttribute("aria-selected", String(active));
+          setChecked(b, active);
         });
+        $("view-hint").textContent = $(btn.getAttribute("aria-describedby")).textContent;
         render();
       });
     });
@@ -922,6 +1003,12 @@
       updateTransformUI();
       render();
     });
+    document.querySelectorAll("[data-nudge]").forEach((b) => b.addEventListener("click", () => {
+      const [dx, dy] = b.dataset.nudge.split(",").map(Number);
+      state.transform.tx += dx * 6;
+      state.transform.ty += dy * 6;
+      render();
+    }));
     $("btn-reset-view").addEventListener("click", () => {
       state.transform = { tx: 0, ty: 0, scale: 1.0, rot: 0 };
       updateTransformUI();
@@ -964,7 +1051,7 @@
       if (!state.coverArtPrompt) return;
       try {
         await navigator.clipboard.writeText(state.coverArtPrompt);
-        $("style-status").textContent = "Prompt kopiert! Einfach zusammen mit deinem Foto in Gemini oder ChatGPT einfügen und das Ergebnis oben hochladen.";
+        $("style-status").textContent = "Text kopiert. Füge ihn zusammen mit deinem Foto in Gemini oder ChatGPT ein und lade das Ergebnis oben hoch.";
       } catch (_) {
         $("style-status").textContent = "Kopieren nicht erlaubt — bitte Prompt manuell kopieren.";
       }
@@ -974,9 +1061,9 @@
       const nb = state.cfg.num_blades || 9;
       const th = state.cfg.blade_thickness_mm || 1.44;
       const est = (n, t) => Math.round(n * (7.4 * (t / 1.44)) + 2.0);
-      $("meta-thick-128").textContent = `8 Schichten · ~${est(nb, 1.28)} g PLA · verstärkte Nut`;
-      $("meta-thick-144").textContent = `9 Schichten · ~${est(nb, 1.44)} g PLA · hohe Biegefestigkeit`;
-      $("meta-thick-160").textContent = `10 Schichten · ~${est(nb, 1.60)} g PLA · maximale Steifigkeit`;
+      $("meta-thick-128").textContent = `leichter, biegt sich mehr · ca. ${est(nb, 1.28)} g`;
+      $("meta-thick-144").textContent = `ausgewogen · ca. ${est(nb, 1.44)} g`;
+      $("meta-thick-160").textContent = `steifer, schwerer · ca. ${est(nb, 1.60)} g`;
       $("metric-weight").textContent = `~${est(nb, th)} g`;
     }
 
@@ -988,7 +1075,7 @@
         document.querySelectorAll(".blade-count-btn").forEach((b) => {
           const active = b === btn;
           b.classList.toggle("is-active", active);
-          b.setAttribute("aria-pressed", String(active));
+          setChecked(b, active);
         });
         updateWeightReadout();
         const resp = await fetch(`/api/geometry?num_blades=${nb}&blade_thickness_mm=${state.cfg.blade_thickness_mm}`);
@@ -1006,7 +1093,7 @@
         document.querySelectorAll(".thickness-btn").forEach((b) => {
           const active = b === btn;
           b.classList.toggle("is-active", active);
-          b.setAttribute("aria-pressed", String(active));
+          setChecked(b, active);
         });
         updateWeightReadout();
         markExportStale();
@@ -1016,22 +1103,22 @@
       document.querySelectorAll(".blade-count-btn").forEach((b) => {
         const active = Number(b.dataset.blades) === state.cfg.num_blades;
         b.classList.toggle("is-active", active);
-        b.setAttribute("aria-pressed", String(active));
+        setChecked(b, active);
       });
       document.querySelectorAll(".thickness-btn").forEach((b) => {
         const active = Number(b.dataset.thickness) === state.cfg.blade_thickness_mm;
         b.classList.toggle("is-active", active);
-        b.setAttribute("aria-pressed", String(active));
+        setChecked(b, active);
       });
       document.querySelectorAll(".filament-btn:not(.blade-count-btn)").forEach((b) => {
         const active = (b.dataset.filament === "light") === Boolean(state.cfg.invert);
         b.classList.toggle("is-active", active);
-        b.setAttribute("aria-pressed", String(active));
+        setChecked(b, active);
       });
       document.querySelectorAll(".style-btn").forEach((b) => {
         const active = b.dataset.style === state.styleMode;
         b.classList.toggle("is-active", active);
-        b.setAttribute("aria-pressed", String(active));
+        setChecked(b, active);
       });
     }
     syncAllOptionSelections();
@@ -1045,7 +1132,7 @@
         document.querySelectorAll(".filament-btn:not(.blade-count-btn)").forEach((b) => {
           const active = b === btn;
           b.classList.toggle("is-active", active);
-          b.setAttribute("aria-pressed", String(active));
+          setChecked(b, active);
         });
         render();
       });
@@ -1151,6 +1238,6 @@
   }
 
   init().catch((err) => {
-    $("stage-status").textContent = `Fehler beim Laden: ${err.message}`;
+    $("stage-status").textContent = `Das Studio konnte nicht geladen werden. Prüfe die Internetverbindung und lade die Seite neu. (Technisch: ${err.message})`;
   });
 })();

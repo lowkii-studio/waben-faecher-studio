@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Waben-Fächer Studio — 3D-Druck Halftone-Editor</title>
   <meta name="description" content="Positioniere und skaliere jedes Bild direkt im 9-Klingen-Fächer und erzeuge druckfertige 3MF-Dateien mit Waben-Graustufen für Bambu Lab A1." />
-  <link rel="stylesheet" href="styles.css?v=077f4f21" />
+  <link rel="stylesheet" href="styles.css?v=e25522aa" />
 </head>
 <body>
   <a class="skip-link" href="#stage-canvas">Zum Fächer-Ausschnitt springen</a>
@@ -72,15 +72,15 @@
         <svg width="24" height="24"><use href="#ph-hexagon"/></svg>
       </span>
       <div>
-        <h1 class="brand-title">WABEN-FÄCHER STUDIO</h1>
-        <p class="brand-sub">9-Klingen-Halftone für Bambu Lab A1 · 0,4 mm · PLA Schwarz</p>
+        <h1 class="brand-title">Waben-Fächer Studio</h1>
+        <p class="brand-sub">Fächer mit Fotomotiv aus Waben · für Bambu Lab A1</p>
       </div>
     </div>
 
     <div class="topbar-actions">
-      <span class="spec-pill" title="Drucker-Standardprofil">
+      <span class="spec-pill">
         <svg width="16" height="16" aria-hidden="true"><use href="#ph-cube"/></svg>
-        <span>205 mm · Arachne</span>
+        <span>Klingen 205 mm lang</span>
       </span>
       <button
         type="button"
@@ -103,23 +103,28 @@
       <div class="stage-bar">
         <h2 id="stage-heading" class="sr-only">Interaktiver Fächer-Ausschnitt</h2>
 
-        <div class="segmented" role="tablist" aria-label="Ansichtsmodus wählen">
-          <button type="button" role="tab" id="view-original" class="seg-btn" data-view="original" aria-selected="false">
+        <div class="segmented" role="radiogroup" aria-label="Ansicht der Bühne">
+          <button type="button" id="view-original" class="seg-btn" data-view="original" role="radio" aria-checked="false" tabindex="-1" aria-describedby="desc-original">
             <svg width="18" height="18" aria-hidden="true"><use href="#ph-eye"/></svg>
             <span>Original</span>
           </button>
-          <button type="button" role="tab" id="view-honeycomb" class="seg-btn is-active" data-view="honeycomb" aria-selected="true">
+          <button type="button" id="view-honeycomb" class="seg-btn is-active" data-view="honeycomb" role="radio" aria-checked="true" tabindex="0" aria-describedby="desc-honeycomb">
             <svg width="18" height="18" aria-hidden="true"><use href="#ph-hexagon"/></svg>
             <span>Waben-Vorschau</span>
           </button>
-          <button type="button" role="tab" id="view-distance" class="seg-btn" data-view="distance" aria-selected="false">
+          <button type="button" id="view-distance" class="seg-btn" data-view="distance" role="radio" aria-checked="false" tabindex="-1" aria-describedby="desc-distance">
             <span>1,5 m Abstand</span>
           </button>
         </div>
 
+        <p class="view-hint" id="view-hint">So sieht der gedruckte Fächer mit Waben aus.</p>
+        <span id="desc-original" hidden>Dein Bild unverändert im Fächer-Ausschnitt.</span>
+        <span id="desc-honeycomb" hidden>So sieht der gedruckte Fächer mit Waben aus.</span>
+        <span id="desc-distance" hidden>Simulation: So wirkt der Fächer aus 1,5 m Entfernung.</span>
+
         <label class="toggle-chip" for="toggle-guides">
           <input type="checkbox" id="toggle-guides" checked />
-          <span>Klingen-Stege</span>
+          <span>Klingenränder zeigen</span>
         </label>
       </div>
 
@@ -137,7 +142,7 @@
         ></canvas>
 
         <div class="stage-overlay-badge" id="stage-status" aria-live="polite">
-          Bereit — ziehe dein Bild direkt im Fächer
+          Bereit. Verschiebe dein Bild direkt im Fächer.
         </div>
       </div>
 
@@ -165,15 +170,28 @@
           </button>
         </div>
 
+        <!-- Verschieben ohne Ziehen (WCAG 2.5.7), auch für VoiceOver -->
+        <div class="tool-group nudge-group">
+          <button type="button" class="tool-btn" data-nudge="-1,0" aria-label="Bild nach links schieben" aria-keyshortcuts="ArrowLeft"><span aria-hidden="true">←</span></button>
+          <button type="button" class="tool-btn" data-nudge="0,1" aria-label="Bild nach oben schieben" aria-keyshortcuts="ArrowUp"><span aria-hidden="true">↑</span></button>
+          <button type="button" class="tool-btn" data-nudge="0,-1" aria-label="Bild nach unten schieben" aria-keyshortcuts="ArrowDown"><span aria-hidden="true">↓</span></button>
+          <button type="button" class="tool-btn" data-nudge="1,0" aria-label="Bild nach rechts schieben" aria-keyshortcuts="ArrowRight"><span aria-hidden="true">→</span></button>
+        </div>
+
         <button type="button" class="tool-btn tool-btn-text" id="btn-reset-view" aria-keyshortcuts="0">
           <svg width="18" height="18" aria-hidden="true"><use href="#ph-center"/></svg>
           <span>Einpassen</span>
         </button>
       </div>
 
+      <!-- Mitlaufende Miniatur: im einspaltigen Layout sichtbar, sobald die große Bühne weggescrollt ist -->
+      <button type="button" id="mini-stage" class="mini-stage" hidden aria-label="Zur großen Fächer-Vorschau springen">
+        <canvas id="mini-canvas" width="280" height="170" aria-hidden="true"></canvas>
+      </button>
+
       <!-- Adaptive Input Hints (schaltet automatisch zwischen Maus, Touch & Tastatur um) -->
       <p class="input-hint" id="adaptive-hint" aria-live="polite">
-        Maus: Ziehen zum Verschieben · Mausrad zum Zoomen · Doppelklick zum Einpassen
+        Maus: Ziehen zum Verschieben · Strg/Cmd + Mausrad zum Zoomen · Doppelklick zum Einpassen
       </p>
     </section>
 
@@ -185,14 +203,14 @@
         <header class="step-head">
           <span class="step-num" aria-hidden="true">01</span>
           <div>
-            <h2 id="step-01-title" class="step-title">MOTIV WÄHLEN</h2>
-            <p class="step-desc">Eigenes Foto hochladen oder direkt ein Beispiel testen</p>
+            <h2 id="step-01-title" class="step-title">Motiv wählen</h2>
+            <p class="step-desc" id="step-01-desc">Eigenes Foto hochladen oder direkt ein Beispiel testen</p>
           </div>
         </header>
 
         <div class="dropzone" id="dropzone">
           <input type="file" id="file-input" accept="image/png,image/jpeg,image/webp" class="sr-only" aria-label="Eigenes Bild auswählen" tabindex="-1" />
-          <button type="button" id="btn-upload" class="upload-trigger">
+          <button type="button" id="btn-upload" class="upload-trigger" aria-describedby="step-01-title step-01-desc">
             <span class="upload-icon" aria-hidden="true">
               <svg width="22" height="22"><use href="#ph-upload"/></svg>
             </span>
@@ -211,32 +229,32 @@
         </div>
 
         <div class="style-block">
-          <p class="block-label" id="style-label">Bild für Waben-3D-Druck aufbereiten</p>
-          <div class="style-grid" id="style-grid" role="group" aria-labelledby="style-label">
-            <button type="button" class="style-btn is-active" data-style="none" aria-pressed="true">
+          <p class="block-label" id="style-label">Bild für den Druck vorbereiten</p>
+          <div class="style-grid" id="style-grid" role="radiogroup" aria-labelledby="style-label">
+            <button type="button" class="style-btn is-active" data-style="none" role="radio" aria-checked="true" tabindex="0">
               <span class="style-name">Original</span>
               <span class="style-sub">Unverändert</span>
             </button>
-            <button type="button" class="style-btn" data-style="optimize" aria-pressed="false">
-              <span class="style-name">3D-Optimiert</span>
-              <span class="style-sub">Für eigene Fotos</span>
+            <button type="button" class="style-btn" data-style="optimize" role="radio" aria-checked="false" tabindex="-1">
+              <span class="style-name">Kontrast verstärken</span>
+              <span class="style-sub">für eigene Fotos</span>
             </button>
-            <button type="button" class="style-btn" data-style="cover_art_ai" aria-pressed="false">
-              <span class="style-name">KI-Cover-Art</span>
-              <span class="style-sub">Poster-Stil per KI</span>
+            <button type="button" class="style-btn" data-style="cover_art_ai" role="radio" aria-checked="false" tabindex="-1">
+              <span class="style-name">Poster-Stil</span>
+              <span class="style-sub">mit KI neu zeichnen lassen</span>
             </button>
           </div>
 
           <div class="ai-style-panel" id="ai-style-panel" hidden>
             <p class="ai-style-hint" id="ai-style-hint">
-              Für den kräftigen Cover-Art-Look (klare Outlines &amp; ruhige Flächen): Kopiere den fertigen Prompt, erstelle das Bild in Gemini oder ChatGPT und ziehe es einfach oben ins Studio.
+              Für den kräftigen Poster-Look (klare Umrisse und ruhige Flächen): Kopiere den fertigen Text für die KI, erstelle das Bild in Gemini oder ChatGPT und ziehe es einfach oben ins Studio.
             </p>
             <div class="ai-style-actions">
-              <button type="button" id="btn-run-ai-style" class="btn-ai-primary" hidden>
-                <span>Jetzt als Cover-Art neu zeichnen</span>
+              <button type="button" id="btn-run-ai-style" class="btn-ai-primary" aria-describedby="ai-style-hint" hidden>
+                <span>Jetzt im Poster-Stil neu zeichnen</span>
               </button>
-              <button type="button" id="btn-copy-prompt" class="btn-ai-secondary">
-                <span>Cover-Art-Prompt kopieren</span>
+              <button type="button" id="btn-copy-prompt" class="btn-ai-secondary" aria-describedby="ai-style-hint">
+                <span>Text für die KI kopieren</span>
               </button>
             </div>
           </div>
@@ -245,20 +263,20 @@
         </div>
 
         <fieldset class="preset-fieldset">
-          <legend class="block-label">Wabengröße</legend>
-          <p class="step-desc">Abstand der Waben. Die Löcher bleiben je nach Helligkeit unterschiedlich groß.</p>
-          <div class="preset-grid" id="preset-grid">
-            <button type="button" class="preset-btn is-active" data-preset="portrait" aria-pressed="true">
-              <span class="preset-name">Fein · Porträt</span>
-              <span class="preset-meta">1,75 mm Raster · scharfe Gesichter</span>
+          <legend class="block-label" id="preset-label">Wabengröße</legend>
+          <p class="step-desc" id="preset-desc">Abstand der Waben. Die Löcher bleiben je nach Helligkeit unterschiedlich groß.</p>
+          <div class="preset-grid" id="preset-grid" role="radiogroup" aria-labelledby="preset-label" aria-describedby="preset-desc">
+            <button type="button" class="preset-btn is-active" data-preset="portrait" role="radio" aria-checked="true" tabindex="0" aria-describedby="preset-desc">
+              <span class="preset-name">Fein · für Gesichter und Details</span>
+              <span class="preset-meta">Waben 1,75 mm</span>
             </button>
-            <button type="button" class="preset-btn" data-preset="balanced" aria-pressed="false">
-              <span class="preset-name">Ausgewogen</span>
-              <span class="preset-meta">1,90 mm Raster · hoher Kontrast</span>
+            <button type="button" class="preset-btn" data-preset="balanced" role="radio" aria-checked="false" tabindex="-1">
+              <span class="preset-name">Ausgewogen · kräftiger Kontrast</span>
+              <span class="preset-meta">Waben 1,90 mm</span>
             </button>
-            <button type="button" class="preset-btn" data-preset="robust" aria-pressed="false">
-              <span class="preset-name">Extra Robust</span>
-              <span class="preset-meta">2,20 mm Raster · breite Stege</span>
+            <button type="button" class="preset-btn" data-preset="robust" role="radio" aria-checked="false" tabindex="-1">
+              <span class="preset-name">Robust · stabiler, weniger Details</span>
+              <span class="preset-meta">Waben 2,20 mm</span>
             </button>
           </div>
         </fieldset>
@@ -269,24 +287,24 @@
         <header class="step-head">
           <span class="step-num" aria-hidden="true">02</span>
           <div>
-            <h2 id="step-02-title" class="step-title">FÄCHER &amp; FARBE</h2>
-            <p class="step-desc">Größe, Filament und Helligkeit</p>
+            <h2 id="step-02-title" class="step-title">Fächer &amp; Farbe</h2>
+            <p class="step-desc" id="step-02-desc">Größe, Filament und Helligkeit</p>
           </div>
         </header>
 
         <div class="filament-block">
           <p class="block-label" id="blades-label">Fächer-Größe (Klingen)</p>
-          <div class="filament-grid" role="group" aria-labelledby="blades-label">
-            <button type="button" class="filament-btn blade-count-btn is-active" data-blades="9" aria-pressed="true">
+          <div class="filament-grid" role="radiogroup" aria-labelledby="blades-label">
+            <button type="button" class="filament-btn blade-count-btn is-active" data-blades="9" role="radio" aria-checked="true" tabindex="0" aria-describedby="step-02-title step-02-desc">
               <span class="filament-copy">
-                <span class="filament-name">9 Klingen (135°)</span>
-                <span class="filament-sub">2 Bauplatten · kompakt</span>
+                <span class="filament-name">9 Klingen</span>
+                <span class="filament-sub">kompakter Fächer (135°) · 2 Druckvorgänge</span>
               </span>
             </button>
-            <button type="button" class="filament-btn blade-count-btn" data-blades="12" aria-pressed="false">
+            <button type="button" class="filament-btn blade-count-btn" data-blades="12" role="radio" aria-checked="false" tabindex="-1">
               <span class="filament-copy">
-                <span class="filament-name">12 Klingen (180°)</span>
-                <span class="filament-sub">Voller Halbkreis · 3 Bauplatten</span>
+                <span class="filament-name">12 Klingen</span>
+                <span class="filament-sub">voller Halbkreis (180°) · 3 Druckvorgänge</span>
               </span>
             </button>
           </div>
@@ -294,15 +312,15 @@
 
         <div class="filament-block">
           <p class="block-label" id="filament-label">Filament-Farbe</p>
-          <div class="filament-grid" role="group" aria-labelledby="filament-label">
-            <button type="button" class="filament-btn is-active" data-filament="dark" aria-pressed="true">
+          <div class="filament-grid" role="radiogroup" aria-labelledby="filament-label">
+            <button type="button" class="filament-btn is-active" data-filament="dark" role="radio" aria-checked="true" tabindex="0">
               <span class="swatch swatch-dark" aria-hidden="true"></span>
               <span class="filament-copy">
                 <span class="filament-name">Dunkles Filament</span>
                 <span class="filament-sub">z. B. Schwarz · große Waben = hell</span>
               </span>
             </button>
-            <button type="button" class="filament-btn" data-filament="light" aria-pressed="false">
+            <button type="button" class="filament-btn" data-filament="light" role="radio" aria-checked="false" tabindex="-1">
               <span class="swatch swatch-light" aria-hidden="true"></span>
               <span class="filament-copy">
                 <span class="filament-name">Helles Filament</span>
@@ -333,13 +351,13 @@
         <details class="expert-drawer">
           <summary class="expert-summary">
             <svg width="18" height="18" aria-hidden="true"><use href="#ph-sliders"/></svg>
-            <span>Feintuning für 3D-Druck-Profis</span>
+            <span>Weitere Einstellungen</span>
           </summary>
 
           <div class="expert-body">
             <div class="slider-row">
               <div class="slider-head">
-                <label for="ctrl-pitch">Waben-Raster (Pitch)</label>
+                <label for="ctrl-pitch">Wabenabstand</label>
                 <span class="mono-readout" id="val-pitch">1,75 mm</span>
               </div>
               <input type="range" id="ctrl-pitch" min="1.60" max="2.60" value="1.75" step="0.05" />
@@ -347,7 +365,7 @@
 
             <div class="slider-row">
               <div class="slider-head">
-                <label for="ctrl-gamma">Graustufen-Kurve (Gamma)</label>
+                <label for="ctrl-gamma">Helle und dunkle Bereiche betonen</label>
                 <span class="mono-readout" id="val-gamma">1,45</span>
               </div>
               <input type="range" id="ctrl-gamma" min="0.80" max="2.10" value="1.45" step="0.05" />
@@ -355,7 +373,7 @@
 
             <div class="slider-row">
               <div class="slider-head">
-                <label for="ctrl-cutoff">Schwarz-Schwelle (massiv)</label>
+                <label for="ctrl-cutoff">Ab hier keine Waben (dunkle Stellen)</label>
                 <span class="mono-readout" id="val-cutoff">20 %</span>
               </div>
               <input type="range" id="ctrl-cutoff" min="5" max="40" value="20" step="1" />
@@ -363,7 +381,7 @@
 
             <div class="slider-row">
               <div class="slider-head">
-                <label for="ctrl-ink">Kontur-Schutz (Augen &amp; Linien)</label>
+                <label for="ctrl-ink">Linien und Augen erhalten</label>
                 <span class="mono-readout" id="val-ink">28 %</span>
               </div>
               <input type="range" id="ctrl-ink" min="0" max="55" value="28" step="2" />
@@ -377,25 +395,25 @@
         <header class="step-head">
           <span class="step-num" aria-hidden="true">03</span>
           <div>
-            <h2 id="step-03-title" class="step-title">FÜR SLICER EXPORTIEREN</h2>
-            <p class="step-desc">2 fertige Bauplatten (.3mf) inkl. Schraubverschluss</p>
+            <h2 id="step-03-title" class="step-title">Druckdateien erstellen</h2>
+            <p class="step-desc" id="step-03-desc">Fertige Dateien zum Drucken, mit Schraubverschluss</p>
           </div>
         </header>
 
         <div class="filament-block">
-          <p class="block-label" id="thickness-label">Klingenstärke (0,16 mm Raster)</p>
-          <div class="preset-grid" role="group" aria-labelledby="thickness-label">
-            <button type="button" class="preset-btn thickness-btn" data-thickness="1.28" aria-pressed="false">
+          <p class="block-label" id="thickness-label">Klingendicke wählen</p>
+          <div class="preset-grid" role="radiogroup" aria-labelledby="thickness-label">
+            <button type="button" class="preset-btn thickness-btn" data-thickness="1.28" role="radio" aria-checked="false" tabindex="-1" aria-describedby="step-03-title step-03-desc">
               <span class="preset-name">1,28 mm · Schlank &amp; leicht</span>
-              <span class="preset-meta" id="meta-thick-128">8 Schichten · ~61 g PLA · verstärkte Nut</span>
+              <span class="preset-meta" id="meta-thick-128">leichter, biegt sich mehr · ca. 61 g</span>
             </button>
-            <button type="button" class="preset-btn thickness-btn is-active" data-thickness="1.44" aria-pressed="true">
+            <button type="button" class="preset-btn thickness-btn is-active" data-thickness="1.44" role="radio" aria-checked="true" tabindex="0">
               <span class="preset-name">1,44 mm · Standard (getestet)</span>
-              <span class="preset-meta" id="meta-thick-144">9 Schichten · ~69 g PLA · hohe Biegefestigkeit</span>
+              <span class="preset-meta" id="meta-thick-144">ausgewogen · ca. 69 g</span>
             </button>
-            <button type="button" class="preset-btn thickness-btn" data-thickness="1.60" aria-pressed="false">
+            <button type="button" class="preset-btn thickness-btn" data-thickness="1.60" role="radio" aria-checked="false" tabindex="-1">
               <span class="preset-name">1,60 mm · Extra steif</span>
-              <span class="preset-meta" id="meta-thick-160">10 Schichten · ~76 g PLA · maximale Steifigkeit</span>
+              <span class="preset-meta" id="meta-thick-160">steifer, schwerer · ca. 76 g</span>
             </button>
           </div>
         </div>
@@ -406,7 +424,7 @@
             <dd id="metric-holes" class="mono-readout">—</dd>
           </div>
           <div class="metric-box">
-            <dt>Mindeststeg</dt>
+            <dt>Dünnste Stelle</dt>
             <dd id="metric-bridge" class="mono-readout">0,47 mm</dd>
           </div>
           <div class="metric-box">
@@ -414,17 +432,17 @@
             <dd id="metric-weight" class="mono-readout">~69 g</dd>
           </div>
           <div class="metric-box">
-            <dt>Status A1</dt>
+            <dt>Druckbar</dt>
             <dd id="metric-status" class="status-ok">
               <svg width="14" height="14" aria-hidden="true"><use href="#ph-check"/></svg>
-              <span>Arachne OK</span>
+              <span>ja</span>
             </dd>
           </div>
         </dl>
 
-        <button type="button" id="btn-export" class="cta-primary">
+        <button type="button" id="btn-export" class="cta-primary" aria-describedby="step-03-desc slicer-tip">
           <svg width="20" height="20" aria-hidden="true"><use href="#ph-download"/></svg>
-          <span id="btn-export-label">3MF-Bauplatten erzeugen</span>
+          <span id="btn-export-label">Druckdateien erstellen</span>
         </button>
 
         <p class="export-status" id="export-status" role="status" aria-live="polite"></p>
@@ -437,15 +455,17 @@
           </a>
         </div>
 
-        <p class="slicer-tip">
-          <strong>Bambu Studio (0,4 mm Düse):</strong> Wandgenerator <em>Arachne</em>, 0,16 mm Schichthöhe, 100 % Geradlinig, Elefantenfuß 0,15 mm, <strong>kein Brim, keine Stützen</strong>, Anycubic PLA Schwarz (210 °C / Bett 60 °C). Hinweis: PLA ist bis ca. 55 °C formstabil.
-        </p>
+        <p class="slicer-tip" id="slicer-tip">Öffne die Dateien in Bambu Studio, dem Programm, das den Druck vorbereitet.</p>
+        <details class="slicer-tip">
+          <summary>Druckeinstellungen für Bambu Studio</summary>
+          <p><strong>0,4 mm Düse:</strong> Wandgenerator <em>Arachne</em>, 0,16 mm Schichthöhe, 100 % Geradlinig, Elefantenfuß 0,15 mm, <strong>kein Brim, keine Stützen</strong>, Anycubic PLA Schwarz (210 °C / Bett 60 °C). Hinweis: PLA ist bis ca. 55 °C formstabil.</p>
+        </details>
       </section>
     </aside>
   </main>
 
-  <script src="pyodide-shim.js?v=077f4f21" defer></script>
-  <script src="app.js?v=077f4f21" defer></script>
-<footer style="padding:12px 16px;text-align:center;font:13px/1.5 system-ui"><a style="color:inherit" href="impressum.html">Impressum</a> · <a style="color:inherit" href="datenschutz.html">Datenschutz</a> · <a style="color:inherit" href="https://github.com/lowkii-studio/lithophane-fan-builder">Quellcode (GPL-3.0)</a> · Deine Bilder bleiben im Browser.</footer>
+  <script src="pyodide-shim.js?v=e25522aa" defer></script>
+  <script src="app.js?v=e25522aa" defer></script>
+<footer style="padding:12px 16px;text-align:center;font:13px/1.5 system-ui"><a style="color:inherit;display:inline-block;padding:5px 2px" href="impressum.html">Impressum</a> · <a style="color:inherit;display:inline-block;padding:5px 2px" href="datenschutz.html">Datenschutz</a> · <a style="color:inherit;display:inline-block;padding:5px 2px" href="https://github.com/lowkii-studio/lithophane-fan-builder">Quellcode (GPL-3.0)</a> · Deine Bilder bleiben im Browser.</footer>
 </body>
 </html>
